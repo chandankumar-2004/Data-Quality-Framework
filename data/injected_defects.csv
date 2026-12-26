@@ -1,0 +1,21 @@
+defect_id,table,row_id,column,defect_type,old_value,new_value,expected_rule_ids,note
+D01,customers,101,email,null_email,user00101@example.com,NULL,C-002,Null contact email.
+D02,orders,501,total_amount,null_total,<numeric>,NULL,C-006,Null order total.
+D03,order_items,201,quantity,null_quantity,<int>,NULL,C-005,Null line quantity (nulls are excluded from R-002 by design).
+D04,customers,2501|202,email,duplicate_email,user00202@example.com,user00202@example.com (second row),U-001,Duplicate customer record carrying the same email.
+D05,orders,10001|702,order_id,duplicate_order_id,ORD0000702,ORD0000702 (second row),U-002,Duplicate order record.
+D06,order_items,19914|102,item_id,duplicate_item_id,ITM0000102,ITM0000102 (second row),U-003,Duplicate line-item record.
+D07,orders,801,total_amount,negative_amount,<numeric>,-100.00,R-001|K-001,"Negative order total. K-001 also flags this row because the discount is not <= a negative total; that is a genuine secondary signal, so it is listed as expected rather than counted a false positive."
+D08,orders,802,discount_amount,discount_exceeds_total,<numeric>,999999.00,K-001,Discount greater than the order total.
+D09,customers,301,email,invalid_email_format,user00301@example.com,invalid-email,P-001,"Email with no @ or domain (still non-null, so C-002 passes)."
+D10,order_items,202,quantity,non_positive_quantity,<int>,0,R-002,Zero quantity.
+D11,orders,803,status,invalid_status,Completed,Unknown,A-001,Status outside the agreed domain.
+D12,customers,302,country,invalid_country,IN,XYZ,A-004,Country code outside the supported list.
+D13,orders,804,order_date,future_order_date,<date>,2027-03-15,R-003,Order dated after the reference date (timeliness).
+D14,orders,901,customer_id,orphan_customer,<fk>,CUST99999,RI-001,"Order references a non-existent customer. K-002 must NOT also flag it: an unmatched join key is unknown, not inconsistent."
+D15,order_items,203,product_id,orphan_product,<fk>,PRD99999,RI-002,Line item references a non-existent product.
+D16,order_items,204,order_id,orphan_order,<fk>,ORD999999,RI-003,Line item references a non-existent order.
+D17,orders,715|2238|3014|3144|3217|4704|5863|6334|8499|8553|8949|9691,signup_date,order_before_signup,<date>,2027-01-01,K-002,"Customer CUST00262 signup date moved after their 12 order(s); each such order fails K-002. Root cause is one customer row, impact is many order rows."
+D18,orders,1401,payment_method,invalid_payment_method,Card,Bitcoin,A-003,Payment method outside the agreed domain.
+D19,customers,303,loyalty_points,negative_loyalty_points,<int>,-25,R-004,Negative loyalty points.
+D20,order_items,205,unit_price,null_unit_price,<numeric>,NULL,C-007,Null line unit price.

@@ -1,0 +1,265 @@
+version: 1
+reference_date: "2026-12-31"
+
+# 24 rules across 7 categories. Design rules worth knowing before editing:
+#  1. Nulls are excluded from range/allowed/pattern checks by default, so a null
+#     email fires the completeness rule only. Without this, every null looks
+#     like a format failure and precision becomes meaningless.
+#  2. The reference date is fixed, not "today". A 2024 dataset must still be
+#     able to fail a timeliness rule after a year has passed.
+#  3. city has no rule on purpose - the runner reports it as a coverage
+#     blind spot rather than pretending it is checked. loyalty_points has
+#     only a range rule (R-004).
+rules:
+  # ---------------- completeness ----------------
+    - id: C-001
+      name: customer_id_not_null
+      category: completeness
+      table: customers
+      column: customer_id
+      severity: critical
+      description: Primary key of customers must never be null.
+
+    - id: C-002
+      name: email_not_null
+      category: completeness
+      table: customers
+      column: email
+      severity: critical
+      description: Contact email is required for every customer.
+
+    - id: C-003
+      name: order_id_not_null
+      category: completeness
+      table: orders
+      column: order_id
+      severity: critical
+      description: Primary key of orders must never be null.
+
+    - id: C-004
+      name: order_customer_id_not_null
+      category: completeness
+      table: orders
+      column: customer_id
+      severity: critical
+      description: Every order must belong to a customer. Null FKs are invisible to referential integrity checks.
+
+    - id: C-005
+      name: item_quantity_not_null
+      category: completeness
+      table: order_items
+      column: quantity
+      severity: high
+      description: Line quantity is required.
+
+    - id: C-006
+      name: order_total_not_null
+      category: completeness
+      table: orders
+      column: total_amount
+      severity: high
+      description: Order total is required for financial reporting.
+
+    - id: C-007
+      name: item_unit_price_not_null
+      category: completeness
+      table: order_items
+      column: unit_price
+      severity: high
+      description: Line unit price is required.
+
+  # ---------------- uniqueness ----------------
+    - id: U-001
+      name: email_unique
+      category: uniqueness
+      table: customers
+      column: email
+      severity: high
+      max_duplicate_rows: 0
+      description: One customer record per email address.
+
+    - id: U-002
+      name: order_id_unique
+      category: uniqueness
+      table: orders
+      column: order_id
+      severity: critical
+      max_duplicate_rows: 0
+      description: order_id is the business primary key.
+
+    - id: U-003
+      name: item_id_unique
+      category: uniqueness
+      table: order_items
+      column: item_id
+      severity: high
+      max_duplicate_rows: 0
+      description: One line item per item_id.
+
+  # ---------------- range / timeliness ----------------
+    - id: R-001
+      name: order_total_non_negative
+      category: range
+      table: orders
+      column: total_amount
+      severity: critical
+      min: 0
+      description: Order totals cannot be negative.
+
+    - id: R-002
+      name: item_quantity_positive
+      category: range
+      table: order_items
+      column: quantity
+      severity: high
+      min: 1
+      description: Ordered quantity must be at least 1.
+
+    - id: R-003
+      name: order_date_not_future
+      category: range
+      table: orders
+      column: order_date
+      severity: high
+      value_type: datetime
+      max: "2026-12-31"
+      description: No order may be dated after the reference date (timeliness).
+
+    - id: R-004
+      name: loyalty_points_in_range
+      category: range
+      table: customers
+      column: loyalty_points
+      severity: medium
+      min: 0
+      max: 5000000
+      description: Loyalty points must be non-negative and below a plausible ceiling.
+
+    - id: R-005
+      name: product_price_positive
+      category: range
+      table: products
+      column: unit_price
+      severity: medium
+      min: 0.01
+      description: Product list price must be positive.
+
+  # ---------------- allowed values ----------------
+    - id: A-001
+      name: order_status_allowed
+      category: allowed_values
+      table: orders
+      column: status
+      severity: high
+      allowed_values: [Completed, Shipped, Pending, Cancelled, Returned]
+      description: status must come from the agreed domain.
+
+    - id: A-002
+      name: order_channel_allowed
+      category: allowed_values
+      table: orders
+      column: channel
+      severity: medium
+      allowed_values: [Web, Mobile, Store]
+      description: channel must come from the agreed domain.
+
+    - id: A-003
+      name: payment_method_allowed
+      category: allowed_values
+      table: orders
+      column: payment_method
+      severity: medium
+      allowed_values: [Card, UPI, NetBanking, COD]
+      description: payment_method must come from the agreed domain.
+
+    - id: A-004
+      name: country_iso_allowed
+      category: allowed_values
+      table: customers
+      column: country
+      severity: medium
+      allowed_values: [IN, US, GB, DE, FR, CA, AU, JP, BR, ZA, NG, PK, BD, NL, SE, EG, AE, UAE, SG, MY, PH]
+      description: country must be an ISO-3166-1 alpha-2 code from the supported list.
+
+  # ---------------- pattern ----------------
+    - id: P-001
+      name: email_format
+      category: pattern
+      table: customers
+      column: email
+      severity: high
+      exclude_nulls: true
+      regex: "[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}"
+      description: Email must contain one @ and a dotted domain (fullmatch, not match).
+
+    - id: P-002
+      name: order_id_format
+      category: pattern
+      table: orders
+      column: order_id
+      severity: medium
+      exclude_nulls: true
+      regex: "ORD[0-9]{7}"
+      description: order_id must match the ORD + 7 digits convention.
+
+  # ---------------- referential integrity ----------------
+    - id: RI-001
+      name: order_customer_fk_valid
+      category: referential_integrity
+      table: orders
+      column: customer_id
+      severity: critical
+      ref_table: customers
+      ref_column: customer_id
+      exclude_nulls: true
+      description: Every order.customer_id must exist in customers.
+
+    - id: RI-002
+      name: item_product_fk_valid
+      category: referential_integrity
+      table: order_items
+      column: product_id
+      severity: high
+      ref_table: products
+      ref_column: product_id
+      exclude_nulls: true
+      description: Every line item product_id must exist in products.
+
+    - id: RI-003
+      name: item_order_fk_valid
+      category: referential_integrity
+      table: order_items
+      column: order_id
+      severity: high
+      ref_table: orders
+      ref_column: order_id
+      exclude_nulls: true
+      description: Every line item must reference an existing order.
+
+  # ---------------- consistency ----------------
+    - id: K-001
+      name: discount_not_exceed_total
+      category: consistency
+      table: orders
+      severity: high
+      description: A discount may never exceed the order total.
+      left: {column: discount_amount}
+      right: {column: total_amount}
+      operator: lte
+      tolerance: 0.01
+
+    - id: K-002
+      name: order_after_signup
+      category: consistency
+      table: orders
+      severity: critical
+      description: An order cannot predate the customer's signup date.
+      left: {column: order_date}
+      right:
+        table: customers
+        column: signup_date
+        left_key: customer_id
+        right_key: customer_id
+      operator: gte
+      left_key: customer_id
+      right_key: customer_id

@@ -1,0 +1,58 @@
+# %% [1]
+# Load and profile. Run from the project root:  python notebooks/01_load_and_profile.py
+# Or convert: jupytext --to notebook 01_load_and_profile.py
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd()
+if ROOT.name == "notebooks":
+    ROOT = ROOT.parent
+sys.path.insert(0, str(ROOT))
+
+import pandas as pd
+
+from src import report
+from src.config import load_rules
+from src.db import get_connection, load_csv, read_table
+from src.dataset import build_tables
+
+TABLES = ("customers", "products", "orders", "order_items")
+DATA = ROOT / "data" / "raw"
+DB = ROOT / "data" / "dq.db"
+
+# %% [2] generate if missing, then load into SQLite staging
+if not all((DATA / f"{name}.csv").is_file() for name in TABLES):
+    build_tables(ROOT / "data")
+
+for name in TABLES:
+    load_csv(DB, name, pd.read_csv(DATA / f"{name}.csv"))
+
+connection = get_connection(DB)
+clean = {name: read_table(connection, name) for name in TABLES}
+connection.close()
+
+print({name: len(df) for name, df in clean.items()})
+pd.DataFrame({name: len(df) for name, df in clean.items()}, index=["rows"]).T
+
+# %% [3] profile every column
+profile = report.build_profile_report(clean)
+(ROOT / "outputs").mkdir(parents=True, exist_ok=True)
+profile.sort_values(["table", "column"]).to_csv(
+    ROOT / "outputs" / "profile_report.csv", index=False
+)
+profile.head(20)
+
+# %% [4] blind spots: columns with no rule at all
+_, specs = load_rules(ROOT / "config" / "rules.yaml")
+covered = {(spec.table, spec.column) for spec in specs if spec.column}
+covered |= {
+    (spec.table, spec.join_left)
+    for spec in specs
+    if getattr(spec, "join_left", None)
+}
+uncovered = [
+    (row.table, row.column)
+    for row in profile.itertuples()
+    if (row.table, row.column) not in covered and row.column != "row_id"
+]
+pd.DataFrame(uncovered, columns=["table", "column"])
