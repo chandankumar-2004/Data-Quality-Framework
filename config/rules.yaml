@@ -1,7 +1,7 @@
 version: 1
 reference_date: "2026-12-31"
 
-# 24 rules across 7 categories. Design rules worth knowing before editing:
+# 26 rules across 7 categories. Design rules worth knowing before editing:
 #  1. Nulls are excluded from range/allowed/pattern checks by default, so a null
 #     email fires the completeness rule only. Without this, every null looks
 #     like a format failure and precision becomes meaningless.
@@ -122,7 +122,7 @@ rules:
       column: order_date
       severity: high
       value_type: datetime
-      max: "2026-12-31"
+      max: "${reference_date}"
       description: No order may be dated after the reference date (timeliness).
 
     - id: R-004
@@ -178,7 +178,7 @@ rules:
       table: customers
       column: country
       severity: medium
-      allowed_values: [IN, US, GB, DE, FR, CA, AU, JP, BR, ZA, NG, PK, BD, NL, SE, EG, AE, UAE, SG, MY, PH]
+      allowed_values: [IN, US, GB, DE, FR, CA, AU, JP, BR, ZA, NG, PK, BD, NL, SE, EG, AE, SG, MY, PH]
       description: country must be an ISO-3166-1 alpha-2 code from the supported list.
 
   # ---------------- pattern ----------------

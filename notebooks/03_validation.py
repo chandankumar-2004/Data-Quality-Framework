@@ -38,9 +38,11 @@ results = report.build_results_table(
     [
         {
             "rule_id": s.rule_id,
+            "table": s.table,
             "category": s.category,
             "severity": s.severity,
             "failed_rows": len(failed_by_rule[s.rule_id]),
+            "status": "PASS" if len(failed_by_rule[s.rule_id]) == 0 else "FAIL",
             "failed_row_ids": sorted(failed_by_rule[s.rule_id]),
         }
         for s in specs

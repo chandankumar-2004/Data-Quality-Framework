@@ -47,6 +47,7 @@ results = report.build_results_table(
     [
         {
             "rule_id": s.rule_id,
+            "table": s.table,
             "category": s.category,
             "severity": s.severity,
             "failed_rows": int(masks[s.rule_id][0].sum()),

@@ -118,7 +118,10 @@ def load_rules(path: str | Path) -> tuple[str, list[RuleSpec]]:
         column = entry.get("column")
         column = str(column) if column is not None else None
 
+        
         params = {k: v for k, v in entry.items() if k not in META_KEYS}
+        if params.get("max") == "${reference_date}":
+            params["max"] = reference_date
 
         specs.append(
             RuleSpec(

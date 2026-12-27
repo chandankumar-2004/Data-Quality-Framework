@@ -24,10 +24,10 @@ DB = ROOT / "data" / "dq.db"
 if not all((DATA / f"{name}.csv").is_file() for name in TABLES):
     build_tables(ROOT / "data")
 
-for name in TABLES:
-    load_csv(DB, name, pd.read_csv(DATA / f"{name}.csv"))
-
 connection = get_connection(DB)
+for name in TABLES:
+    load_csv(connection, name, pd.read_csv(DATA / f"{name}.csv"))
+
 clean = {name: read_table(connection, name) for name in TABLES}
 connection.close()
 
@@ -45,14 +45,17 @@ profile.head(20)
 # %% [4] blind spots: columns with no rule at all
 _, specs = load_rules(ROOT / "config" / "rules.yaml")
 covered = {(spec.table, spec.column) for spec in specs if spec.column}
-covered |= {
-    (spec.table, spec.join_left)
-    for spec in specs
-    if getattr(spec, "join_left", None)
-}
+for spec in specs:
+    for side in ("left", "right"):
+        part = spec.params.get(side)
+        if isinstance(part, dict) and part.get("column"):
+            covered.add((part.get("table", spec.table), part["column"]))
+        if spec.params.get("ref_column"):
+            covered.add((spec.params.get("ref_table", spec.table), spec.params["ref_column"]))
 uncovered = [
     (row.table, row.column)
     for row in profile.itertuples()
     if (row.table, row.column) not in covered and row.column != "row_id"
 ]
 pd.DataFrame(uncovered, columns=["table", "column"])
+print(uncovered)
