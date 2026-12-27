@@ -30,3 +30,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python run_all.py
 python -m pytest -q
+
+## Generated files
+
+Run `python run_all.py` to generate `outputs/` and `reports/`. These folders are git-ignored and are not stored in the repo.
