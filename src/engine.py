@@ -75,9 +75,10 @@ def _date_like(series: pd.Series) -> bool:
         return True
     if _is_numeric(series):
         return False
-    parsed = pd.to_datetime(series.astype("string"), errors="coerce")
-    if len(parsed) == 0:
+    present = series.notna()
+    if not present.any():
         return False
+    parsed = pd.to_datetime(series[present].astype("string"), errors="coerce")
     return float(parsed.notna().mean()) >= 0.9
 
 def _parse_pair(left: pd.Series, right: pd.Series) -> tuple[pd.Series, pd.Series]:
